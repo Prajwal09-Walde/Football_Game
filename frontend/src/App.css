@@ -1,0 +1,154 @@
+/* FC Ultimate — App-level Styles (shared UI components) */
+
+/* ── Buttons ────────────────────────────────────────────── */
+.fc-btn {
+  font-family: var(--fc-font-ui);
+  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: none;
+  cursor: pointer;
+  padding: 14px 40px;
+  border-radius: 4px;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.fc-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  transition: left 0.5s ease;
+}
+
+.fc-btn:hover::before {
+  left: 100%;
+}
+
+.fc-btn-primary {
+  background: var(--fc-gradient-gold);
+  color: #1a1a0f;
+  box-shadow: var(--fc-shadow-gold);
+}
+
+.fc-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 30px rgba(212, 168, 67, 0.4);
+}
+
+.fc-btn-secondary {
+  background: transparent;
+  color: var(--fc-text);
+  border: 1.5px solid var(--fc-border-gold);
+}
+
+.fc-btn-secondary:hover {
+  background: var(--fc-bg-hover);
+  border-color: var(--fc-gold);
+  color: var(--fc-gold);
+}
+
+.fc-btn-accent {
+  background: var(--fc-accent);
+  color: var(--fc-bg-dark);
+}
+
+.fc-btn-accent:hover {
+  background: #33ecff;
+  transform: translateY(-2px);
+}
+
+/* ── Cards ──────────────────────────────────────────────── */
+.fc-card {
+  background: var(--fc-bg-card);
+  border: 1px solid var(--fc-border);
+  border-radius: 8px;
+  padding: 20px;
+  transition: all 0.3s ease;
+}
+
+.fc-card:hover {
+  border-color: var(--fc-border-gold);
+  box-shadow: var(--fc-shadow-gold);
+}
+
+.fc-card.selected {
+  border-color: var(--fc-gold);
+  box-shadow: 0 0 20px rgba(212, 168, 67, 0.25);
+  background: rgba(212, 168, 67, 0.05);
+}
+
+/* ── Typography ─────────────────────────────────────────── */
+.fc-title {
+  font-family: var(--fc-font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.fc-subtitle {
+  font-family: var(--fc-font-ui);
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: var(--fc-text-dim);
+}
+
+/* ── Divider ────────────────────────────────────────────── */
+.fc-divider {
+  width: 60px;
+  height: 3px;
+  background: var(--fc-gradient-gold);
+  border: none;
+  margin: 12px 0;
+}
+
+/* ── Loading shimmer ────────────────────────────────────── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.fc-shimmer {
+  background: linear-gradient(90deg, var(--fc-bg-card) 25%, var(--fc-bg-hover) 50%, var(--fc-bg-card) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+/* ── Transitions ────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 10px rgba(212, 168, 67, 0.2); }
+  50% { box-shadow: 0 0 25px rgba(212, 168, 67, 0.5); }
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease forwards;
+}
+
+.slide-up {
+  animation: slideUp 0.6s ease forwards;
+}
+
+.scale-in {
+  animation: scaleIn 0.4s ease forwards;
+}

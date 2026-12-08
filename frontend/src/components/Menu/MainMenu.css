@@ -1,0 +1,492 @@
+/* ============================================
+   FC ULTIMATE — Main Menu (FC 27 Inspired)
+   ============================================ */
+
+.main-menu {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: var(--fc-bg-dark);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: var(--fc-font-ui);
+}
+
+/* ── Animated background gradient ── */
+.main-menu__bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 40%, rgba(212, 168, 67, 0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 80% 20%, rgba(0, 229, 255, 0.04) 0%, transparent 60%),
+    var(--fc-bg-dark);
+  z-index: 0;
+}
+
+/* ── Diagonal animated stripes ── */
+.main-menu__stripes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.main-menu__stripes::before,
+.main-menu__stripes::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 80px,
+    rgba(212, 168, 67, 0.015) 80px,
+    rgba(212, 168, 67, 0.015) 82px
+  );
+  animation: stripesDrift 25s linear infinite;
+}
+
+.main-menu__stripes::after {
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 120px,
+    rgba(0, 229, 255, 0.01) 120px,
+    rgba(0, 229, 255, 0.01) 122px
+  );
+  animation: stripesDrift 35s linear infinite reverse;
+}
+
+@keyframes stripesDrift {
+  0%   { transform: translate(0, 0); }
+  100% { transform: translate(82px, 82px); }
+}
+
+/* ── Floating particles ── */
+.main-menu__particles {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--fc-gold);
+  opacity: 0;
+  animation: particleFloat linear infinite;
+}
+
+.particle:nth-child(1)  { left:  5%; animation-duration: 12s; animation-delay: 0s;    }
+.particle:nth-child(2)  { left: 15%; animation-duration: 16s; animation-delay: 2s;    }
+.particle:nth-child(3)  { left: 25%; animation-duration: 11s; animation-delay: 4s;    }
+.particle:nth-child(4)  { left: 35%; animation-duration: 18s; animation-delay: 1s;    }
+.particle:nth-child(5)  { left: 45%; animation-duration: 14s; animation-delay: 3s;    }
+.particle:nth-child(6)  { left: 55%; animation-duration: 13s; animation-delay: 5s;    }
+.particle:nth-child(7)  { left: 65%; animation-duration: 17s; animation-delay: 0.5s;  }
+.particle:nth-child(8)  { left: 75%; animation-duration: 15s; animation-delay: 2.5s;  }
+.particle:nth-child(9)  { left: 85%; animation-duration: 12s; animation-delay: 4.5s;  }
+.particle:nth-child(10) { left: 92%; animation-duration: 19s; animation-delay: 1.5s;  }
+.particle:nth-child(11) { left: 10%; animation-duration: 20s; animation-delay: 6s;    }
+.particle:nth-child(12) { left: 50%; animation-duration: 22s; animation-delay: 7s;    }
+
+.particle:nth-child(even) {
+  background: var(--fc-accent);
+  width: 2px;
+  height: 2px;
+}
+
+@keyframes particleFloat {
+  0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+  10%  { opacity: 0.6; }
+  90%  { opacity: 0.6; }
+  100% { transform: translateY(-20vh) scale(1); opacity: 0; }
+}
+
+/* ── Side decorative lines ── */
+.main-menu__side-decor {
+  position: absolute;
+  top: 10%;
+  bottom: 10%;
+  width: 2px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.main-menu__side-decor--left {
+  left: 40px;
+  background: linear-gradient(to bottom, transparent, var(--fc-gold-dark), transparent);
+  opacity: 0.25;
+}
+
+.main-menu__side-decor--right {
+  right: 40px;
+  background: linear-gradient(to bottom, transparent, var(--fc-accent), transparent);
+  opacity: 0.15;
+}
+
+.main-menu__side-decor::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--fc-gold);
+  transform-origin: center;
+  animation: rotateDiamond 6s linear infinite;
+}
+
+.main-menu__side-decor--right::before {
+  border-color: var(--fc-accent);
+}
+
+@keyframes rotateDiamond {
+  0%   { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* ── Content wrapper ── */
+.main-menu__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+/* ── Year badge ── */
+.main-menu__year {
+  font-family: var(--fc-font-display);
+  font-size: 0.85rem;
+  letter-spacing: 8px;
+  color: var(--fc-accent);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  opacity: 0;
+  animation: fadeSlideDown 0.8s ease forwards;
+  animation-delay: 0.1s;
+}
+
+@keyframes fadeSlideDown {
+  0%   { opacity: 0; transform: translateY(-20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Football icon ── */
+.main-menu__icon {
+  font-size: 2.2rem;
+  margin-bottom: 12px;
+  opacity: 0;
+  animation: fadeSlideDown 0.8s ease forwards;
+  animation-delay: 0.2s;
+  filter: drop-shadow(0 0 12px rgba(212, 168, 67, 0.4));
+}
+
+/* ── Title ── */
+.main-menu__title {
+  font-family: var(--fc-font-display);
+  font-size: clamp(3.5rem, 8vw, 6rem);
+  font-weight: 700;
+  letter-spacing: 6px;
+  line-height: 1;
+  background: var(--fc-gradient-gold);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-fill-color: transparent;
+  text-shadow: none;
+  position: relative;
+  opacity: 0;
+  animation: titleEntrance 1s ease forwards;
+  animation-delay: 0.3s;
+}
+
+.main-menu__title::after {
+  content: 'FC ULTIMATE';
+  position: absolute;
+  inset: 0;
+  background: var(--fc-gradient-gold);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: blur(20px);
+  opacity: 0.4;
+  animation: titleGlow 3s ease-in-out infinite alternate;
+  z-index: -1;
+}
+
+@keyframes titleEntrance {
+  0%   { opacity: 0; transform: translateY(30px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes titleGlow {
+  0%   { opacity: 0.3; filter: blur(20px); }
+  100% { opacity: 0.6; filter: blur(30px); }
+}
+
+/* ── Subtitle ── */
+.main-menu__subtitle {
+  font-family: var(--fc-font-display);
+  font-size: clamp(0.9rem, 2vw, 1.2rem);
+  letter-spacing: 12px;
+  color: var(--fc-text-dim);
+  text-transform: uppercase;
+  margin-top: 4px;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease forwards;
+  animation-delay: 0.5s;
+}
+
+@keyframes fadeSlideUp {
+  0%   { opacity: 0; transform: translateY(15px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Gold divider ── */
+.main-menu__divider {
+  width: 0;
+  height: 2px;
+  margin: 28px 0 32px;
+  background: var(--fc-gradient-gold);
+  border-radius: 1px;
+  animation: dividerExpand 1s ease forwards;
+  animation-delay: 0.7s;
+  position: relative;
+}
+
+.main-menu__divider::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 8px;
+  background: var(--fc-gold);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--fc-gold);
+  opacity: 0;
+  animation: dividerDotAppear 0.4s ease forwards;
+  animation-delay: 1.5s;
+}
+
+@keyframes dividerExpand {
+  0%   { width: 0; }
+  100% { width: 200px; }
+}
+
+@keyframes dividerDotAppear {
+  0%   { opacity: 0; transform: translateX(-50%) scale(0); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+/* ── Buttons container ── */
+.main-menu__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: min(460px, 92vw);
+}
+
+.main-menu__buttons .main-menu__btn--primary {
+  grid-column: 1 / -1;
+}
+
+/* ── Button base ── */
+.main-menu__btn {
+  width: 100%;
+  padding: 13px 18px;
+  border: none;
+  border-radius: 4px;
+  font-family: var(--fc-font-display);
+  font-size: 1.05rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  opacity: 0;
+  animation: btnEntrance 0.6s ease forwards;
+}
+
+.main-menu__btn:nth-child(1) { animation-delay: 0.65s; }
+.main-menu__btn:nth-child(2) { animation-delay: 0.75s; }
+.main-menu__btn:nth-child(3) { animation-delay: 0.85s; }
+.main-menu__btn:nth-child(4) { animation-delay: 0.95s; }
+.main-menu__btn:nth-child(5) { animation-delay: 1.05s; }
+.main-menu__btn:nth-child(6) { animation-delay: 1.15s; }
+.main-menu__btn:nth-child(7) { animation-delay: 1.25s; }
+
+@keyframes btnEntrance {
+  0%   { opacity: 0; transform: translateY(25px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Shine sweep on hover ── */
+.main-menu__btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.15) 50%,
+    transparent 100%
+  );
+  transition: left 0.5s ease;
+}
+
+.main-menu__btn:hover::before {
+  left: 100%;
+}
+
+/* ── Primary (gold) button ── */
+.main-menu__btn--primary {
+  background: var(--fc-gradient-gold);
+  color: #0a0a0f;
+  font-weight: 700;
+  box-shadow: var(--fc-shadow-gold);
+}
+
+.main-menu__btn--primary:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 8px 36px rgba(212, 168, 67, 0.45);
+}
+
+.main-menu__btn--primary:active {
+  transform: translateY(-1px) scale(1.01);
+}
+
+/* ── Secondary button ── */
+.main-menu__btn--secondary {
+  background: transparent;
+  color: var(--fc-text);
+  border: 1px solid var(--fc-border);
+  font-weight: 500;
+}
+
+.main-menu__btn--secondary:hover {
+  transform: translateY(-2px) scale(1.02);
+  border-color: var(--fc-gold-dark);
+  background: rgba(212, 168, 67, 0.06);
+  box-shadow: 0 4px 20px rgba(212, 168, 67, 0.12);
+  color: var(--fc-gold-light);
+}
+
+.main-menu__btn--secondary:active {
+  transform: translateY(0) scale(1);
+}
+
+/* ── Footer ── */
+.main-menu__footer {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--fc-font-body);
+  font-size: 0.75rem;
+  color: var(--fc-text-muted);
+  letter-spacing: 1px;
+  z-index: 2;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease forwards;
+  animation-delay: 1.5s;
+}
+
+.main-menu__footer span {
+  color: var(--fc-gold-dark);
+}
+
+/* ── Geometric corner accents ── */
+.main-menu__corner {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  animation: cornerFade 1s ease forwards;
+  animation-delay: 1.2s;
+}
+
+@keyframes cornerFade {
+  to { opacity: 0.2; }
+}
+
+.main-menu__corner--tl {
+  top: 24px;
+  left: 24px;
+  border-top: 2px solid var(--fc-gold);
+  border-left: 2px solid var(--fc-gold);
+}
+
+.main-menu__corner--tr {
+  top: 24px;
+  right: 24px;
+  border-top: 2px solid var(--fc-gold);
+  border-right: 2px solid var(--fc-gold);
+}
+
+.main-menu__corner--bl {
+  bottom: 24px;
+  left: 24px;
+  border-bottom: 2px solid var(--fc-gold);
+  border-left: 2px solid var(--fc-gold);
+}
+
+.main-menu__corner--br {
+  bottom: 24px;
+  right: 24px;
+  border-bottom: 2px solid var(--fc-gold);
+  border-right: 2px solid var(--fc-gold);
+}
+
+/* ── Toast ── */
+.main-menu__toast {
+  position: fixed;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--fc-bg-glass);
+  border: 1px solid var(--fc-border-gold);
+  color: var(--fc-gold-light);
+  padding: 12px 28px;
+  border-radius: 6px;
+  font-family: var(--fc-font-ui);
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  backdrop-filter: blur(12px);
+  box-shadow: var(--fc-shadow-gold);
+  z-index: 100;
+  animation: toastIn 0.4s ease forwards, toastOut 0.4s ease forwards 2.2s;
+}
+
+@keyframes toastIn {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@keyframes toastOut {
+  0%   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+}
+
