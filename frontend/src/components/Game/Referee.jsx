@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { gameState } from '../../GameState';
 
@@ -7,9 +7,9 @@ export default function Referee() {
   const leftLegRef = useRef();
   const rightLegRef = useRef();
   const cardRef = useRef();
+  const yellowCardMeshRef = useRef();
   const strideRef = useRef(0);
   const prevPos = useRef({ x: 0, z: -12 });
-  const [showCard, setShowCard] = useState(false);
 
   useFrame((state, delta) => {
     const ref = gameState.referee;
@@ -35,10 +35,11 @@ export default function Referee() {
     }
 
     const cardVisible = ref.cardTimer > 0 || (gameState.phase === 'foul' && gameState.foulInfo.card === 'yellow');
-    if (cardVisible !== showCard) setShowCard(cardVisible);
+    if (yellowCardMeshRef.current) {
+      yellowCardMeshRef.current.visible = cardVisible;
+    }
     if (cardRef.current) {
-      cardRef.current.visible = cardVisible;
-      cardRef.current.rotation.x = -2.3 + Math.sin(state.clock.elapsedTime * 6) * 0.1;
+      cardRef.current.rotation.x = cardVisible ? -2.3 + Math.sin(state.clock.elapsedTime * 6) * 0.1 : 0;
     }
   });
 
@@ -64,13 +65,13 @@ export default function Referee() {
         <capsuleGeometry args={[0.07, 0.35, 4, 8]} />
         <meshStandardMaterial color="#111827" />
       </mesh>
-      <group ref={cardRef} position={[0.33, 1.46, 0]} visible={false}>
-        <mesh position={[0, -0.18, 0]} castShadow>
+      <group ref={cardRef} position={[0.33, 1.46, 0]}>
+        <mesh position={[0, -0.18, 0]}>
           <capsuleGeometry args={[0.07, 0.35, 4, 8]} />
           <meshStandardMaterial color="#111827" />
         </mesh>
         {/* Raised Yellow Card */}
-        <mesh position={[0, -0.45, 0.05]}>
+        <mesh ref={yellowCardMeshRef} position={[0, -0.45, 0.05]} visible={false}>
           <boxGeometry args={[0.14, 0.2, 0.02]} />
           <meshBasicMaterial color="#fde047" />
         </mesh>

@@ -20,7 +20,7 @@ export default function GameCanvas() {
     <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{ position: [0, 36, 44], fov: 46, near: 0.5, far: 500 }}
         gl={{
           antialias: true,
@@ -34,7 +34,7 @@ export default function GameCanvas() {
         <GameEngine />
         <GameCamera />
         <Stadium />
-        <Sparkles count={70} scale={[115, 28, 76]} size={1.8} speed={0.25} opacity={0.22} color="#fff7d6" />
+        <Sparkles count={24} scale={[115, 28, 76]} size={1.8} speed={0.25} opacity={0.22} color="#fff7d6" />
         <Pitch />
         <Goalpost side="home" />
         <Goalpost side="away" />

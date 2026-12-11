@@ -1,20 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gameState } from '../GameState';
 import useGameStore from '../stores/gameStore';
-import { executeVoiceCommand, isIncompleteTargetPhrase } from '../utils/voiceCommandParser';
+import { executeVoiceCommand, isIncompleteInterimCommand } from '../utils/voiceCommandParser';
 
 export default function useVoiceControls() {
   const voiceEnabled = useGameStore((s) => s.voiceEnabled);
   const recognitionRef = useRef(null);
   const listeningWantedRef = useRef(false);
-  const lastProcessedRef = useRef({ intent: '', text: '', ts: 0 });
+  const interimTimerRef = useRef(null);
+  const lastProcessedRef = useRef({ resultIndex: -1, intent: '', text: '', ts: 0 });
   const [isListening, setIsListening] = useState(false);
 
   const isSupported = typeof window !== 'undefined' &&
     Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
+  const clearInterimTimer = useCallback(() => {
+    if (interimTimerRef.current) {
+      clearTimeout(interimTimerRef.current);
+      interimTimerRef.current = null;
+    }
+  }, []);
+
   const stopListening = useCallback(() => {
     listeningWantedRef.current = false;
+    clearInterimTimer();
     gameState.voice.listening = false;
     gameState.voice.status = 'idle';
     setIsListening(false);
@@ -25,6 +34,26 @@ export default function useVoiceControls() {
         // Ignore stop errors
       }
     }
+  }, [clearInterimTimer]);
+
+  const runAlternatives = useCallback((result, isFinal) => {
+    const primary = result[0]?.transcript?.trim() || '';
+    if (!primary) return null;
+
+    let matched = executeVoiceCommand(primary, { showUnrecognized: false });
+    if (!matched && result.length > 1) {
+      for (let alt = 1; alt < result.length; alt++) {
+        const altText = result[alt]?.transcript?.trim();
+        if (altText) {
+          matched = executeVoiceCommand(altText, { showUnrecognized: false });
+          if (matched) break;
+        }
+      }
+    }
+    if (!matched && isFinal) {
+      executeVoiceCommand(primary, { showUnrecognized: true });
+    }
+    return matched;
   }, []);
 
   const startListening = useCallback(() => {
@@ -36,7 +65,7 @@ export default function useVoiceControls() {
       rec.continuous = true;
       rec.interimResults = true;
       rec.lang = 'en-US';
-      rec.maxAlternatives = 3;
+      rec.maxAlternatives = 4;
 
       rec.onstart = () => {
         gameState.voice.status = 'listening';
@@ -53,26 +82,41 @@ export default function useVoiceControls() {
           gameState.voice.error = '';
           const now = performance.now();
 
-          // On interim results, wait briefly if user just started saying "pass to..."
-          if (!result.isFinal && isIncompleteTargetPhrase(transcript)) {
-            continue;
-          }
-
-          if (result.isFinal || (transcript !== lastProcessedRef.current.text && now - lastProcessedRef.current.ts > 320)) {
-            // Try primary transcript first, then speech alternatives if any
-            let matched = executeVoiceCommand(transcript);
-            if (!matched && result.length > 1) {
-              for (let alt = 1; alt < result.length; alt++) {
-                const altText = result[alt]?.transcript?.trim();
-                if (altText) {
-                  matched = executeVoiceCommand(altText);
-                  if (matched) break;
-                }
-              }
+          if (result.isFinal) {
+            clearInterimTimer();
+            // Skip duplicate execution only if the exact same final intent fired moments ago for this resultIndex
+            if (
+              lastProcessedRef.current.resultIndex === i &&
+              lastProcessedRef.current.text.toLowerCase() === transcript.toLowerCase() &&
+              now - lastProcessedRef.current.ts < 800
+            ) {
+              continue;
             }
+            const matched = runAlternatives(result, true);
             if (matched) {
-              lastProcessedRef.current = { intent: matched, text: transcript, ts: now };
+              lastProcessedRef.current = { resultIndex: i, intent: matched, text: transcript, ts: now };
             }
+          } else {
+            // Debounce interim phrases and wait if only a bare verb was heard ("pass", "shoot", "dive")
+            clearInterimTimer();
+            if (isIncompleteInterimCommand(transcript)) {
+              continue;
+            }
+            const capturedResult = result;
+            const capturedIdx = i;
+            interimTimerRef.current = setTimeout(() => {
+              const tNow = performance.now();
+              if (
+                lastProcessedRef.current.resultIndex === capturedIdx &&
+                lastProcessedRef.current.text.toLowerCase() === transcript.toLowerCase()
+              ) {
+                return;
+              }
+              const matched = runAlternatives(capturedResult, false);
+              if (matched) {
+                lastProcessedRef.current = { resultIndex: capturedIdx, intent: matched, text: transcript, ts: tNow };
+              }
+            }, 190);
           }
         }
       };
@@ -82,7 +126,7 @@ export default function useVoiceControls() {
           listeningWantedRef.current = false;
           gameState.voice.listening = false;
           gameState.voice.status = 'error';
-          gameState.voice.error = 'Mic blocked — allow microphone or use command box';
+          gameState.voice.error = 'Mic blocked — allow microphone or type below';
           setIsListening(false);
         } else if (event.error === 'audio-capture') {
           listeningWantedRef.current = false;
@@ -93,7 +137,7 @@ export default function useVoiceControls() {
         } else if (event.error === 'no-speech') {
           gameState.voice.error = 'Listening... speak a command';
         } else if (event.error === 'network') {
-          gameState.voice.error = 'Speech network unavailable (use command box)';
+          gameState.voice.error = 'Speech service offline — use quick buttons or type command';
         }
       };
 
@@ -127,7 +171,7 @@ export default function useVoiceControls() {
     } catch {
       // Already started
     }
-  }, [isSupported, voiceEnabled]);
+  }, [clearInterimTimer, isSupported, runAlternatives, voiceEnabled]);
 
   const toggleListening = useCallback(() => {
     if (listeningWantedRef.current) {
@@ -136,6 +180,10 @@ export default function useVoiceControls() {
       startListening();
     }
   }, [startListening, stopListening]);
+
+  const executeTextCommand = useCallback((rawText) => {
+    return executeVoiceCommand(rawText, { showUnrecognized: true });
+  }, []);
 
   useEffect(() => {
     const onToggle = () => toggleListening();
@@ -150,6 +198,6 @@ export default function useVoiceControls() {
     isSupported,
     isListening,
     toggleListening,
-    executeTextCommand: executeVoiceCommand,
+    executeTextCommand,
   };
 }

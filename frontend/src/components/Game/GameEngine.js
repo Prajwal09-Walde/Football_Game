@@ -122,8 +122,13 @@ function findNearestTeammateInCone(playerIdx, facingX, facingZ, cone) {
 function findBestPassTarget(playerIdx, dirX, dirZ) {
   const p = gameState.players[playerIdx];
   const isHome = playerIdx < 11;
-  const start = isHome ? 1 : 12;
+  const forwardSign = isHome ? (gameState.attackingRight ? 1 : -1) : (gameState.attackingRight ? -1 : 1);
+  const passingBack = dirX * forwardSign < -0.35;
+  const start = isHome ? (passingBack ? 0 : 1) : (passingBack ? 11 : 12);
   const end = isHome ? 11 : 22;
+  const dLen = Math.hypot(dirX, dirZ) || 1;
+  const ndx = dirX / dLen;
+  const ndz = dirZ / dLen;
   let bestIdx = -1;
   let bestScore = -Infinity;
 
@@ -133,8 +138,8 @@ function findBestPassTarget(playerIdx, dirX, dirZ) {
     const dx = t.x - p.x;
     const dz = t.z - p.z;
     const dist = Math.sqrt(dx * dx + dz * dz);
-    if (dist < 2 || dist > 60) continue;
-    const alignment = (dx / dist) * dirX + (dz / dist) * dirZ;
+    if (dist < 2 || dist > 70) continue;
+    const alignment = (dx / dist) * ndx + (dz / dist) * ndz;
     const score = alignment * 32 - dist * 0.22;
     if (score > bestScore) {
       bestScore = score;
@@ -1133,8 +1138,9 @@ export default function GameEngine() {
             directive.action = null;
           }
         } else {
-          if (input.left) so.gkDiveDir = -1;
-          else if (input.right) so.gkDiveDir = 1;
+          if (input.left || directive.action === 'gk_dive' && directive.dirZ < 0) so.gkDiveDir = -1;
+          else if (input.right || directive.action === 'gk_dive' && directive.dirZ > 0) so.gkDiveDir = 1;
+          if (directive.action === 'gk_dive') directive.action = null;
           if (so.timer > 1.7) {
             const corners = ['top-left', 'bottom-left', 'top-right', 'bottom-right'];
             const pick = corners[Math.floor(Math.random() * corners.length)];
@@ -1327,8 +1333,9 @@ export default function GameEngine() {
           }
         } else {
           // Away takes penalty; user can aim Home GK dive with Left/Right or voice
-          if (input.left) fi.gkDiveDir = -1;
-          else if (input.right) fi.gkDiveDir = 1;
+          if (input.left || (directive.action === 'gk_dive' && directive.dirZ < 0)) fi.gkDiveDir = -1;
+          else if (input.right || (directive.action === 'gk_dive' && directive.dirZ > 0)) fi.gkDiveDir = 1;
+          if (directive.action === 'gk_dive') directive.action = null;
 
           if (fi.timer > 1.7) {
             const corners = ['top-left', 'bottom-left', 'top-right', 'bottom-right'];
@@ -1357,6 +1364,10 @@ export default function GameEngine() {
       if (gk) {
         gk.z += fi.gkDiveDir * GAMEPLAY.GK_DIVE_SPEED * 0.6 * delta;
         gk.z = Math.max(-PITCH.GOAL_WIDTH / 2, Math.min(PITCH.GOAL_WIDTH / 2, gk.z));
+        if (fi.gkDiveDir !== 0) {
+          gk.diveTimer = 0.35;
+          gk.diveDir = fi.gkDiveDir;
+        }
         if (distance(gk.x, gk.z, ball.x, ball.z) < 2.0 && ball.y < PITCH.GOAL_HEIGHT) {
           // Penalty saved!
           gk.hasBall = true;
@@ -1694,9 +1705,12 @@ export default function GameEngine() {
       directive.action = null;
       directive.timer = 0;
     } else if (directive.action === 'shoot_target') {
-      const shooterIdx = (gs.playerWithBall !== null && gs.playerWithBall > 0 && gs.playerWithBall < 11)
+      let shooterIdx = (gs.playerWithBall !== null && gs.playerWithBall > 0 && gs.playerWithBall < 11)
         ? gs.playerWithBall
         : null;
+      if (shooterIdx === null && gs.playerWithBall === null && ctrlIdx > 0 && distance(ctrl.x, ctrl.z, ball.x, ball.z) < 2.4) {
+        shooterIdx = ctrlIdx;
+      }
       if (shooterIdx !== null) {
         executeTargetedShot(
           players[shooterIdx],
@@ -1718,9 +1732,12 @@ export default function GameEngine() {
       }
     } else if (directive.action === 'pass_target' || directive.action === 'through_target') {
       const isThrough = directive.action === 'through_target';
-      const passerIdx = (gs.playerWithBall !== null && gs.playerWithBall < 11)
+      let passerIdx = (gs.playerWithBall !== null && gs.playerWithBall < 11)
         ? gs.playerWithBall
         : null;
+      if (passerIdx === null && gs.playerWithBall === null && distance(ctrl.x, ctrl.z, ball.x, ball.z) < 2.4) {
+        passerIdx = ctrlIdx;
+      }
 
       if (passerIdx !== null) {
         if (passerIdx === 0) {
@@ -1728,16 +1745,16 @@ export default function GameEngine() {
         } else {
           const passer = players[passerIdx];
           let targetIdx = directive.targetPlayerIdx;
+          const dirX = directive.dirX || (attackingRight ? 1 : -1);
+          const dirZ = directive.dirZ || 0;
           if (targetIdx === null || targetIdx === passerIdx || targetIdx < 0 || targetIdx >= 11) {
-            const dirX = directive.dirX || (attackingRight ? 1 : -1);
-            const dirZ = directive.dirZ || 0;
             targetIdx = findBestPassTarget(passerIdx, dirX, dirZ);
           }
+          const spd = isThrough ? GAMEPLAY.THROUGH_BALL_SPEED : GAMEPLAY.PASS_SPEED;
           if (targetIdx !== -1 && targetIdx !== passerIdx) {
             const target = players[targetIdx];
             const lead = isThrough ? (attackingRight ? 6 : -6) : 0;
             const dir = normalize((target.x + lead) - passer.x, target.z - passer.z);
-            const spd = isThrough ? GAMEPLAY.THROUGH_BALL_SPEED : GAMEPLAY.PASS_SPEED;
             ball.vx = dir.x * spd;
             ball.vz = dir.z * spd;
             ball.vy = isThrough ? 1.4 : 0.45;
@@ -1745,10 +1762,27 @@ export default function GameEngine() {
             passer.hasBall = false;
             passer.kickTimer = 0.24;
             passer.pickupCooldown = 0.3;
+            gs.lastTouchTeam = 'home';
+            gs.lastTouchPlayerIdx = passerIdx;
             gs.playerWithBall = null;
+            playPass();
             if (targetIdx > 0 && targetIdx < 11) {
               gs.controlledPlayerIndex = targetIdx;
             }
+          } else {
+            // Directional kick fallback if no teammate sits inside cone/range
+            const dir = normalize(dirX, dirZ);
+            ball.vx = dir.x * spd;
+            ball.vz = dir.z * spd;
+            ball.vy = isThrough ? 1.4 : 0.45;
+            passer.rotation = Math.atan2(dir.z, dir.x);
+            passer.hasBall = false;
+            passer.kickTimer = 0.24;
+            passer.pickupCooldown = 0.3;
+            gs.lastTouchTeam = 'home';
+            gs.lastTouchPlayerIdx = passerIdx;
+            gs.playerWithBall = null;
+            playPass();
           }
         }
         directive.action = null;
@@ -1760,15 +1794,25 @@ export default function GameEngine() {
           attemptTackle(ctrlIdx, gs.playerWithBall, gs);
         }
       }
-    } else if (directive.action === 'clear' && gs.playerWithBall === ctrlIdx) {
+    } else if (directive.action === 'clear' && (
+      (gs.playerWithBall !== null && gs.playerWithBall < 11) ||
+      (gs.playerWithBall === null && distance(ctrl.x, ctrl.z, ball.x, ball.z) < 2.4)
+    )) {
+      const clearerIdx = (gs.playerWithBall !== null && gs.playerWithBall < 11) ? gs.playerWithBall : ctrlIdx;
+      const clearer = players[clearerIdx];
       const clearX = attackingRight ? 1 : -1;
-      const clearZ = ctrl.z > 0 ? 0.4 : -0.4;
+      const clearZ = clearer.z > 0 ? 0.4 : -0.4;
       const dir = normalize(clearX, clearZ);
       ball.vx = dir.x * GAMEPLAY.SHOT_POWER * 1.05;
       ball.vz = dir.z * GAMEPLAY.SHOT_POWER * 1.05;
       ball.vy = 6.5;
-      ctrl.hasBall = false;
+      clearer.hasBall = false;
+      clearer.kickTimer = 0.3;
+      clearer.pickupCooldown = 0.35;
+      gs.lastTouchTeam = 'home';
+      gs.lastTouchPlayerIdx = clearerIdx;
       gs.playerWithBall = null;
+      playKick();
       directive.action = null;
       directive.timer = 0;
     } else if (directive.action === 'hold' && !hasManualMove) {

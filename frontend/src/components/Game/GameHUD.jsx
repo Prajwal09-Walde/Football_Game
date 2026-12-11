@@ -71,49 +71,60 @@ export default function GameHUD() {
 
   useEffect(() => {
     let rafId;
+    let lastHudSync = 0;
+    let radarTick = 0;
 
-    const tick = () => {
-      setPaused(gameState.isPaused);
-      setLivePhase(gameState.phase);
-      setGoalTeam(gameState.phase === 'goal' ? gameState.lastGoalTeam : null);
-      setGkHolding(
-        gameState.playerWithBall === 0 &&
-        Boolean(gameState.players[0]?.hasBall) &&
-        gameState.phase === 'playing'
-      );
+    const tick = (now) => {
+      // Sync HUD React state at ~15Hz so 3D WebGL frame loop stays smooth without 60Hz React re-renders
+      if (now - lastHudSync >= 66) {
+        lastHudSync = now;
+        setPaused(gameState.isPaused);
+        setLivePhase(gameState.phase);
+        setGoalTeam(gameState.phase === 'goal' ? gameState.lastGoalTeam : null);
+        setGkHolding(
+          gameState.playerWithBall === 0 &&
+          Boolean(gameState.players[0]?.hasBall) &&
+          gameState.phase === 'playing'
+        );
 
-      if (['foul', 'var', 'freekick', 'penalty', 'offside'].includes(gameState.phase)) {
-        setFoulSnapshot({ ...gameState.foulInfo });
-      } else {
-        setFoulSnapshot(null);
+        if (['foul', 'var', 'freekick', 'penalty', 'offside'].includes(gameState.phase)) {
+          setFoulSnapshot({ ...gameState.foulInfo });
+        } else {
+          setFoulSnapshot((prev) => (prev === null ? prev : null));
+        }
+
+        if (['throwin', 'corner'].includes(gameState.phase)) {
+          setSetPieceSnapshot({ ...gameState.setPieceInfo });
+        } else {
+          setSetPieceSnapshot((prev) => (prev === null ? prev : null));
+        }
+
+        setReplaySnapshot(gameState.phase === 'goal' ? { ...gameState.replay } : null);
+        setShootoutSnapshot(
+          gameState.phase === 'shootout'
+            ? { ...gameState.shootout, homeKicks: [...gameState.shootout.homeKicks], awayKicks: [...gameState.shootout.awayKicks] }
+            : null
+        );
+        setSubsUsed(gameState.subsUsed || 0);
+
+        const ctrl = gameState.players[gameState.controlledPlayerIndex];
+        setControlledName(ctrl ? `#${ctrl.number} ${ctrl.name}` : '');
+        setControlledStamina(ctrl ? Math.round(ctrl.stamina ?? 100) : 100);
+        setGamepadOn(Boolean(gameState.gamepadConnected));
+        const p2 = gameState.matchMode !== 'solo' ? gameState.players[gameState.controlledAwayPlayerIndex] : null;
+        setP2Name(p2 ? `#${p2.number} ${p2.name}` : '');
+        setDirectiveLabel(
+          gameState.aiDirective.action
+            ? gameState.aiDirective.label
+            : gameState.voice.lastCommandLabel || ''
+        );
+        setLastTranscript(gameState.voice.lastTranscript || '');
+        setVoiceError(gameState.voice.error || '');
       }
-
-      if (['throwin', 'corner'].includes(gameState.phase)) {
-        setSetPieceSnapshot({ ...gameState.setPieceInfo });
-      } else {
-        setSetPieceSnapshot(null);
-      }
-
-      setReplaySnapshot(gameState.phase === 'goal' ? { ...gameState.replay } : null);
-      setShootoutSnapshot(gameState.phase === 'shootout' ? { ...gameState.shootout, homeKicks: [...gameState.shootout.homeKicks], awayKicks: [...gameState.shootout.awayKicks] } : null);
-      setSubsUsed(gameState.subsUsed || 0);
-
-      const ctrl = gameState.players[gameState.controlledPlayerIndex];
-      setControlledName(ctrl ? `#${ctrl.number} ${ctrl.name}` : '');
-      setControlledStamina(ctrl ? Math.round(ctrl.stamina ?? 100) : 100);
-      setGamepadOn(Boolean(gameState.gamepadConnected));
-      const p2 = gameState.matchMode !== 'solo' ? gameState.players[gameState.controlledAwayPlayerIndex] : null;
-      setP2Name(p2 ? `#${p2.number} ${p2.name}` : '');
-      setDirectiveLabel(
-        gameState.aiDirective.action
-          ? gameState.aiDirective.label
-          : gameState.voice.lastCommandLabel || ''
-      );
-      setLastTranscript(gameState.voice.lastTranscript || '');
-      setVoiceError(gameState.voice.error || '');
 
       const canvas = minimapCanvasRef.current;
-      if (canvas) {
+      radarTick++;
+      if (canvas && radarTick % 2 === 0) {
         const ctx = canvas.getContext('2d');
         const w = canvas.width;
         const h = canvas.height;
@@ -173,6 +184,7 @@ export default function GameHUD() {
     if (!commandInput.trim()) return;
     executeTextCommand(commandInput);
     setCommandInput('');
+    e.currentTarget.querySelector('input')?.blur();
   };
 
   return (

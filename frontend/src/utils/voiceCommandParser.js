@@ -5,6 +5,20 @@ function stripAccents(str) {
   return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
+// Correct frequent Web Speech API phonetic mis-transcriptions for football commands
+function normalizeVoiceText(str) {
+  return stripAccents(str)
+    .replace(/\b(past|path|parse|paws)\b/g, 'pass')
+    .replace(/\b(suit|shoe|chute|shut)\b/g, 'shoot')
+    .replace(/\b(print|split)\b/g, 'sprint')
+    .replace(/\b(tickle|taco|tackle it)\b/g, 'tackle')
+    .replace(/\b(perry|berry|parish|parrying)\b/g, 'parry')
+    .replace(/\b(clean|claire)\b/g, 'clear')
+    .replace(/\bdrive\s+(left|right|center|centre)\b/g, 'dive $1')
+    .replace(/\b(santa|centerfield)\b/g, 'centre')
+    .replace(/\bswitch off\b/g, 'switch');
+}
+
 const NUMBER_WORDS = {
   one: 1, two: 2, three: 3, four: 4, five: 5,
   six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
@@ -101,15 +115,24 @@ function setDirective(patch, transcript, label) {
   ];
 }
 
-// Used by interim speech recognition so "pass to..." waits briefly for the player's name
+// Used by interim speech recognition so bare leading words wait briefly for their qualifier/direction
 export function isIncompleteTargetPhrase(rawText) {
-  const clean = stripAccents(rawText);
+  const clean = normalizeVoiceText(rawText);
   return /\b(pass|give|cross|through|switch|select)\s+(?:the\s+ball\s+)?(?:to|for|at)?$/.test(clean);
 }
 
-export function executeVoiceCommand(rawText) {
+export function isIncompleteInterimCommand(rawText) {
+  const clean = normalizeVoiceText(rawText);
+  if (!clean) return true;
+  if (isIncompleteTargetPhrase(clean)) return true;
+  // Wait briefly if the user has only spoken a bare verb or modifier without target/direction
+  return /^(?:please\s+)?(?:random|pass|through|cross|shoot|shot|fire|strike|finesse|power|dive|sprint|run|dribble|move|go|cut|switch|select|gk|keeper|goalkeeper|goal|ai|top|bottom|upper|lower|left|right)\s*(?:to|for|at|the|ball|into|in)?$/.test(clean);
+}
+
+export function executeVoiceCommand(rawText, options = {}) {
+  const { showUnrecognized = false } = options;
   if (!rawText || !rawText.trim()) return null;
-  const text = stripAccents(rawText);
+  const text = normalizeVoiceText(rawText);
   const attackDir = gameState.attackingRight ? 1 : -1;
 
   // ── 1. Control / AI Mode Commands ─────────────────────────
@@ -245,6 +268,7 @@ export function executeVoiceCommand(rawText) {
   if (/\b(dive)\b/.test(text)) {
     const dir = /\bleft\b/.test(text) ? -1 : /\bright\b/.test(text) ? 1 : 0;
     gameState.foulInfo.gkDiveDir = dir;
+    gameState.shootout.gkDiveDir = dir;
     const lbl = `GK DIVE -> ${dir === -1 ? 'LEFT' : dir === 1 ? 'RIGHT' : 'CENTER'}`;
     setDirective({ action: 'gk_dive', dirZ: dir, timer: 1.5 }, rawText, lbl);
     return lbl;
@@ -253,9 +277,23 @@ export function executeVoiceCommand(rawText) {
     setDirective({ action: 'gk_parry', timer: 1.8 }, rawText, 'GK PARRY / PUNCH');
     return 'GK PARRY / PUNCH';
   }
-  if (/\b(kick|punt|goal kick|long ball)\b/.test(text)) {
+  const isGkControlling = gameState.controlledPlayerIndex === 0 || Boolean(gameState.players[0]?.hasBall);
+  if (
+    /\b(punt|goal kick|gk kick|keeper kick|keeper long)\b/.test(text) ||
+    (/\bkick\b/.test(text) && isGkControlling)
+  ) {
     setDirective({ action: 'gk_kick', timer: 2.5 }, rawText, 'GK LONG KICK');
     return 'GK LONG KICK';
+  }
+  if (/\blong ball\b/.test(text)) {
+    setDirective({
+      action: isGkControlling ? 'gk_kick' : 'through_target',
+      dirX: attackDir,
+      dirZ: 0,
+      targetPlayerIdx: null,
+      timer: 3.5,
+    }, rawText, isGkControlling ? 'GK LONG KICK' : 'LONG THROUGH BALL');
+    return isGkControlling ? 'GK LONG KICK' : 'LONG THROUGH BALL';
   }
 
   // ── 6. Hold / Shield the Ball ─────────────────────────────
@@ -309,6 +347,19 @@ export function executeVoiceCommand(rawText) {
       timer: 2.5,
     }, rawText, 'CLEARING BALL');
     return 'CLEARING BALL';
+  }
+
+  // Outfield "kick ..." (when GK doesn't have the ball) shoots toward goal
+  if (/\bkick\b/.test(text)) {
+    const placement = /\bleft\b/.test(text) ? 'bottom-left' : /\bright\b/.test(text) ? 'bottom-right' : 'center';
+    const label = `SHOOT -> ${placement.toUpperCase().replace('-', ' ')}`;
+    setDirective({
+      action: 'shoot_target',
+      shotPlacement: placement,
+      shotPowerMult: 1.0,
+      timer: 4.0,
+    }, rawText, label);
+    return label;
   }
 
   // ── 9. Directional Sprint / Dribble / Cut Inside ──────────
@@ -368,5 +419,8 @@ export function executeVoiceCommand(rawText) {
   }
 
   gameState.voice.lastTranscript = rawText;
+  if (showUnrecognized) {
+    gameState.voice.error = 'Unrecognized — try "random pass", "pass left", "shoot top right", "hold", "sprint left"';
+  }
   return null;
 }

@@ -48,7 +48,8 @@ function createSkyDomeTexture() {
 
 function CrowdInstanced() {
   const meshRef = useRef();
-  const count = 2400;
+  const accumRef = useRef(0);
+  const count = 1200;
 
   const { matrices, colors, basePositions } = useMemo(() => {
     const dummy = new THREE.Object3D();
@@ -119,8 +120,13 @@ function CrowdInstanced() {
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (!meshRef.current) return;
+    // Update crowd animation at ~18Hz to keep GPU buffer uploads smooth at 60+ FPS
+    accumRef.current += delta;
+    if (accumRef.current < 0.055) return;
+    accumRef.current = 0;
+
     const isExcited = gameState.phase === 'goal' || gameState.phase === 'penalty' || gameState.phase === 'var' || gameState.phase === 'shootout';
     const t = state.clock.elapsedTime;
     const amp = gameState.phase === 'goal' ? 0.65 : isExcited ? 0.25 : 0.08;
@@ -130,7 +136,7 @@ function CrowdInstanced() {
       const bp = basePositions[i];
       const dy = Math.abs(Math.sin(t * freq + bp.phase)) * amp;
       dummy.position.set(bp.x, bp.y + dy, bp.z);
-      dummy.scale.set(0.65, 0.95, 0.65);
+      dummy.scale.set(0.68, 1.0, 0.68);
       dummy.updateMatrix();
       meshRef.current.setMatrixAt(i, dummy.matrix);
     }
@@ -139,8 +145,8 @@ function CrowdInstanced() {
 
   return (
     <instancedMesh ref={meshRef} args={[null, null, count]}>
-      <capsuleGeometry args={[0.32, 0.5, 4, 6]} />
-      <meshStandardMaterial roughness={0.82} />
+      <capsuleGeometry args={[0.32, 0.5, 3, 5]} />
+      <meshLambertMaterial />
     </instancedMesh>
   );
 }
@@ -176,25 +182,25 @@ export default function Stadium() {
         <meshBasicMaterial map={skyTex} side={THREE.BackSide} depthWrite={false} />
       </mesh>
 
-      {/* Realistic Stadium Lighting Rig */}
-      <hemisphereLight args={['#a9c8ff', '#1b4d26', 0.78]} />
-      <ambientLight intensity={0.24} color="#dce8ff" />
+      {/* Realistic Stadium Lighting Rig (optimized single shadow caster) */}
+      <hemisphereLight args={['#b3d0ff', '#1b4d26', 0.95]} />
+      <ambientLight intensity={0.32} color="#dce8ff" />
       <directionalLight
         position={[32, 76, 28]}
-        intensity={1.85}
+        intensity={2.05}
         color="#fff9eb"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-bias={-0.00035}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-bias={-0.0004}
         shadow-camera-near={15}
         shadow-camera-far={220}
-        shadow-camera-left={-72}
-        shadow-camera-right={72}
-        shadow-camera-top={55}
-        shadow-camera-bottom={-55}
+        shadow-camera-left={-68}
+        shadow-camera-right={68}
+        shadow-camera-top={52}
+        shadow-camera-bottom={-52}
       />
-      <directionalLight position={[-42, 48, -36]} intensity={0.68} color="#b8d4ff" />
+      <directionalLight position={[-42, 48, -36]} intensity={0.85} color="#c4dcff" />
 
       {/* Animated 3D Spectators */}
       <CrowdInstanced />
@@ -334,11 +340,10 @@ export default function Stadium() {
                 <meshBasicMaterial color="#fff9e6" />
               </mesh>
               <mesh position={[0, -14, 16]} rotation={[0.85, 0, 0]}>
-                <coneGeometry args={[17, 38, 16, 1, true]} />
+                <coneGeometry args={[17, 38, 12, 1, true]} />
                 <meshBasicMaterial color="#fff7d6" transparent opacity={0.036} side={THREE.DoubleSide} depthWrite={false} />
               </mesh>
             </group>
-            <pointLight position={[0, 38, 0]} intensity={1.8} distance={165} decay={1.35} color="#fff7e2" />
           </group>
         );
       })}
