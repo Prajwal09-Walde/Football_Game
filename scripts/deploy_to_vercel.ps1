@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$Preview,
     [switch]$SkipChecks,
     [string]$ProjectName = "fc-ultimate-football"
