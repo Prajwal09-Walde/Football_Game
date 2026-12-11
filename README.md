@@ -31,3 +31,17 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## Automated Vercel Deployment
+
+This repository is pre-configured for single-origin full-stack Vercel deployment:
+- `vercel.json` builds `frontend/dist` (`npm run build`) and routes `/api/*` and `/admin/*` to `api/index.py`.
+- `api/index.py` wraps the Django WSGI application and automatically initializes migrations and the 16-club seed dataset on cold starts (add an optional `DATABASE_URL` PostgreSQL env var in Vercel for persistent cross-instance storage).
+
+**Option 1 — One-Command CLI Deploy**
+```powershell
+.\scripts\deploy_to_vercel.ps1
+```
+
+**Option 2 — GitHub Actions Auto-Deploy (`main`)**
+Add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` to **GitHub → Settings → Secrets and variables → Actions**; [`.github/workflows/vercel-deploy.yml`](.github/workflows/vercel-deploy.yml) will automatically verify and deploy to Vercel on every push to `main`.

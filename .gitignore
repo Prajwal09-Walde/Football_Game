@@ -15,6 +15,7 @@ npm-debug.log*
 # Environment & IDE
 .env
 .env.local
+.vercel
 .vscode/
 .idea/
 .DS_Store
