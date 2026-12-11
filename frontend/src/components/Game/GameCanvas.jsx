@@ -1,6 +1,7 @@
 import React from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
+import { Sparkles } from '@react-three/drei';
 import Pitch from './Pitch';
 import Player from './Player';
 import Referee from './Referee';
@@ -33,6 +34,7 @@ export default function GameCanvas() {
         <GameEngine />
         <GameCamera />
         <Stadium />
+        <Sparkles count={70} scale={[115, 28, 76]} size={1.8} speed={0.25} opacity={0.22} color="#fff7d6" />
         <Pitch />
         <Goalpost side="home" />
         <Goalpost side="away" />

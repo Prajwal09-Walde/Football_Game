@@ -29,9 +29,26 @@ function createAdBoardTexture(text, bgHex, accentHex) {
   return tex;
 }
 
+function createSkyDomeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, '#040814');
+  grad.addColorStop(0.55, '#0b162e');
+  grad.addColorStop(0.82, '#16284c');
+  grad.addColorStop(1.0, '#1e2c4a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function CrowdInstanced() {
   const meshRef = useRef();
-  const count = 2200;
+  const count = 2400;
 
   const { matrices, colors, basePositions } = useMemo(() => {
     const dummy = new THREE.Object3D();
@@ -56,23 +73,23 @@ function CrowdInstanced() {
 
     for (let i = 0; i < count; i++) {
       const section = i % 4;
-      const tier = Math.floor(Math.random() * 10);
+      const tier = Math.floor(Math.random() * 11);
       const y = 3.0 + tier * 1.1;
       let x = 0;
       let z = 0;
 
       if (section === 0) {
-        x = (Math.random() - 0.5) * (PITCH.LENGTH + 16);
+        x = (Math.random() - 0.5) * (PITCH.LENGTH + 18);
         z = -HALF_WIDTH - 9 - tier * 1.4;
       } else if (section === 1) {
-        x = (Math.random() - 0.5) * (PITCH.LENGTH + 16);
+        x = (Math.random() - 0.5) * (PITCH.LENGTH + 18);
         z = HALF_WIDTH + 9 + tier * 1.4;
       } else if (section === 2) {
         x = -HALF_LENGTH - 10 - tier * 1.4;
-        z = (Math.random() - 0.5) * (PITCH.WIDTH + 12);
+        z = (Math.random() - 0.5) * (PITCH.WIDTH + 14);
       } else {
         x = HALF_LENGTH + 10 + tier * 1.4;
-        z = (Math.random() - 0.5) * (PITCH.WIDTH + 12);
+        z = (Math.random() - 0.5) * (PITCH.WIDTH + 14);
       }
 
       dummy.position.set(x, y, z);
@@ -104,9 +121,9 @@ function CrowdInstanced() {
 
   useFrame((state) => {
     if (!meshRef.current) return;
-    const isExcited = gameState.phase === 'goal' || gameState.phase === 'penalty' || gameState.phase === 'var';
+    const isExcited = gameState.phase === 'goal' || gameState.phase === 'penalty' || gameState.phase === 'var' || gameState.phase === 'shootout';
     const t = state.clock.elapsedTime;
-    const amp = gameState.phase === 'goal' ? 0.62 : isExcited ? 0.25 : 0.08;
+    const amp = gameState.phase === 'goal' ? 0.65 : isExcited ? 0.25 : 0.08;
     const freq = gameState.phase === 'goal' ? 11 : 2.8;
 
     for (let i = 0; i < count; i += 2) {
@@ -133,6 +150,7 @@ export default function Stadium() {
 
   const adTexMain = useMemo(() => createAdBoardTexture('FC ULTIMATE 27  •  AI VOICE ENGINE  •  UNREAL PITCH', '#0a0d18', '#d4a843'), []);
   const adTexSide = useMemo(() => createAdBoardTexture('NEXT-GEN FOOTBALL  •  VAR LIVE REVIEW', '#090e1a', '#00e5ff'), []);
+  const skyTex = useMemo(() => createSkyDomeTexture(), []);
 
   const floodlightPositions = [
     [-HALF_LENGTH - 15, 0, -HALF_WIDTH - 15],
@@ -141,18 +159,29 @@ export default function Stadium() {
     [HALF_LENGTH + 15, 0, HALF_WIDTH + 15],
   ];
 
+  const cornerStandPositions = [
+    [-HALF_LENGTH - 14, -HALF_WIDTH - 14, Math.PI / 4],
+    [HALF_LENGTH + 14, -HALF_WIDTH - 14, -Math.PI / 4],
+    [-HALF_LENGTH - 14, HALF_WIDTH + 14, -Math.PI / 4],
+    [HALF_LENGTH + 14, HALF_WIDTH + 14, Math.PI / 4],
+  ];
+
   return (
     <group>
-      {/* Night Stadium Sky & Atmospheric Fog */}
-      <color attach="background" args={['#060a13']} />
-      <fog attach="fog" args={['#060a13', 115, 290]} />
+      {/* Dusk/Night Sky Dome & Atmospheric Fog */}
+      <color attach="background" args={['#060b16']} />
+      <fog attach="fog" args={['#081020', 120, 310]} />
+      <mesh>
+        <sphereGeometry args={[280, 24, 16]} />
+        <meshBasicMaterial map={skyTex} side={THREE.BackSide} depthWrite={false} />
+      </mesh>
 
       {/* Realistic Stadium Lighting Rig */}
-      <hemisphereLight args={['#a9c8ff', '#1b4d26', 0.7]} />
-      <ambientLight intensity={0.22} color="#dce8ff" />
+      <hemisphereLight args={['#a9c8ff', '#1b4d26', 0.78]} />
+      <ambientLight intensity={0.24} color="#dce8ff" />
       <directionalLight
-        position={[32, 74, 28]}
-        intensity={1.75}
+        position={[32, 76, 28]}
+        intensity={1.85}
         color="#fff9eb"
         castShadow
         shadow-mapSize-width={2048}
@@ -165,7 +194,7 @@ export default function Stadium() {
         shadow-camera-top={55}
         shadow-camera-bottom={-55}
       />
-      <directionalLight position={[-42, 48, -36]} intensity={0.62} color="#b8d4ff" />
+      <directionalLight position={[-42, 48, -36]} intensity={0.68} color="#b8d4ff" />
 
       {/* Animated 3D Spectators */}
       <CrowdInstanced />
@@ -173,120 +202,143 @@ export default function Stadium() {
       {/* LED Perimeter Advertising Boards */}
       <mesh position={[0, 0.55, -HALF_WIDTH - 3.2]}>
         <boxGeometry args={[PITCH.LENGTH + 4, 1.1, 0.35]} />
-        <meshStandardMaterial map={adTexMain} emissive="#ffffff" emissiveMap={adTexMain} emissiveIntensity={0.42} />
+        <meshStandardMaterial map={adTexMain} emissive="#ffffff" emissiveMap={adTexMain} emissiveIntensity={0.45} />
       </mesh>
       <mesh position={[0, 0.55, HALF_WIDTH + 3.2]}>
         <boxGeometry args={[PITCH.LENGTH + 4, 1.1, 0.35]} />
-        <meshStandardMaterial map={adTexMain} emissive="#ffffff" emissiveMap={adTexMain} emissiveIntensity={0.42} />
+        <meshStandardMaterial map={adTexMain} emissive="#ffffff" emissiveMap={adTexMain} emissiveIntensity={0.45} />
       </mesh>
       <mesh position={[-HALF_LENGTH - 3.6, 0.55, 0]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[PITCH.WIDTH + 4, 1.1, 0.35]} />
-        <meshStandardMaterial map={adTexSide} emissive="#ffffff" emissiveMap={adTexSide} emissiveIntensity={0.42} />
+        <meshStandardMaterial map={adTexSide} emissive="#ffffff" emissiveMap={adTexSide} emissiveIntensity={0.45} />
       </mesh>
       <mesh position={[HALF_LENGTH + 3.6, 0.55, 0]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[PITCH.WIDTH + 4, 1.1, 0.35]} />
-        <meshStandardMaterial map={adTexSide} emissive="#ffffff" emissiveMap={adTexSide} emissiveIntensity={0.42} />
+        <meshStandardMaterial map={adTexSide} emissive="#ffffff" emissiveMap={adTexSide} emissiveIntensity={0.45} />
       </mesh>
 
-      {/* Team Dugouts / Technical Benches along Far Touchline */}
+      {/* Team Dugouts / Technical Benches */}
       {[-12, 12].map((bx, idx) => (
         <group key={idx} position={[bx, 0, -HALF_WIDTH - 5.2]}>
           <mesh position={[0, 1.1, 0]} castShadow>
             <boxGeometry args={[7.5, 2.2, 1.8]} />
-            <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.35} />
+            <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.32} />
           </mesh>
           <mesh position={[0, 2.25, 0.2]} rotation={[0.18, 0, 0]}>
             <boxGeometry args={[7.8, 0.14, 2.2]} />
-            <meshStandardMaterial color={idx === 0 ? '#d4a843' : '#00e5ff'} metalness={0.4} />
+            <meshStandardMaterial color={idx === 0 ? '#d4a843' : '#00e5ff'} metalness={0.45} />
           </mesh>
         </group>
       ))}
 
       {/* Tiered Grandstands (North & South) with Roof Trusses */}
       <group position={[0, 0, -HALF_WIDTH - 16]}>
-        <mesh position={[0, 6.2, 0]} rotation={[0.45, 0, 0]}>
-          <boxGeometry args={[PITCH.LENGTH + 26, 2, 22]} />
+        <mesh position={[0, 6.4, 0]} rotation={[0.45, 0, 0]}>
+          <boxGeometry args={[PITCH.LENGTH + 26, 2, 24]} />
           <meshStandardMaterial color="#181e2c" roughness={0.85} />
         </mesh>
-        <mesh position={[0, 16.2, -3.5]}>
-          <boxGeometry args={[PITCH.LENGTH + 28, 0.65, 18]} />
-          <meshStandardMaterial color="#0f1420" metalness={0.55} roughness={0.38} />
+        <mesh position={[0, 17, -3.5]}>
+          <boxGeometry args={[PITCH.LENGTH + 28, 0.7, 20]} />
+          <meshStandardMaterial color="#0f1420" metalness={0.58} roughness={0.35} />
         </mesh>
-        <mesh position={[0, 15.8, 5.2]}>
+        <mesh position={[0, 16.5, 6]}>
           <boxGeometry args={[PITCH.LENGTH + 28, 0.38, 0.45]} />
           <meshBasicMaterial color="#d4a843" />
         </mesh>
       </group>
 
       <group position={[0, 0, HALF_WIDTH + 16]}>
-        <mesh position={[0, 6.2, 0]} rotation={[-0.45, 0, 0]}>
-          <boxGeometry args={[PITCH.LENGTH + 26, 2, 22]} />
+        <mesh position={[0, 6.4, 0]} rotation={[-0.45, 0, 0]}>
+          <boxGeometry args={[PITCH.LENGTH + 26, 2, 24]} />
           <meshStandardMaterial color="#181e2c" roughness={0.85} />
         </mesh>
-        <mesh position={[0, 16.2, 3.5]}>
-          <boxGeometry args={[PITCH.LENGTH + 28, 0.65, 18]} />
-          <meshStandardMaterial color="#0f1420" metalness={0.55} roughness={0.38} />
+        <mesh position={[0, 17, 3.5]}>
+          <boxGeometry args={[PITCH.LENGTH + 28, 0.7, 20]} />
+          <meshStandardMaterial color="#0f1420" metalness={0.58} roughness={0.35} />
         </mesh>
-        <mesh position={[0, 15.8, -5.2]}>
+        <mesh position={[0, 16.5, -6]}>
           <boxGeometry args={[PITCH.LENGTH + 28, 0.38, 0.45]} />
           <meshBasicMaterial color="#00e5ff" />
         </mesh>
       </group>
 
-      {/* East & West End Stands */}
+      {/* East & West End Stands + Jumbo Scoreboards */}
       <group position={[-HALF_LENGTH - 17, 0, 0]}>
-        <mesh position={[0, 6.2, 0]} rotation={[0, 0, -0.45]}>
-          <boxGeometry args={[22, 2, PITCH.WIDTH + 22]} />
+        <mesh position={[0, 6.4, 0]} rotation={[0, 0, -0.45]}>
+          <boxGeometry args={[24, 2, PITCH.WIDTH + 22]} />
           <meshStandardMaterial color="#1e2436" roughness={0.85} />
         </mesh>
-        <mesh position={[-3.5, 16.2, 0]}>
-          <boxGeometry args={[18, 0.65, PITCH.WIDTH + 24]} />
-          <meshStandardMaterial color="#0f1420" metalness={0.55} roughness={0.38} />
+        <mesh position={[-3.5, 17, 0]}>
+          <boxGeometry args={[20, 0.7, PITCH.WIDTH + 24]} />
+          <meshStandardMaterial color="#0f1420" metalness={0.58} roughness={0.35} />
+        </mesh>
+        <mesh position={[1.5, 15, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <boxGeometry args={[18, 4.5, 0.6]} />
+          <meshBasicMaterial color="#0b1328" />
+        </mesh>
+        <mesh position={[1.85, 15, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[16.8, 3.6]} />
+          <meshBasicMaterial color="#00e5ff" transparent opacity={0.28} />
         </mesh>
       </group>
 
       <group position={[HALF_LENGTH + 17, 0, 0]}>
-        <mesh position={[0, 6.2, 0]} rotation={[0, 0, 0.45]}>
-          <boxGeometry args={[22, 2, PITCH.WIDTH + 22]} />
+        <mesh position={[0, 6.4, 0]} rotation={[0, 0, 0.45]}>
+          <boxGeometry args={[24, 2, PITCH.WIDTH + 22]} />
           <meshStandardMaterial color="#1e2436" roughness={0.85} />
         </mesh>
-        <mesh position={[3.5, 16.2, 0]}>
-          <boxGeometry args={[18, 0.65, PITCH.WIDTH + 24]} />
-          <meshStandardMaterial color="#0f1420" metalness={0.55} roughness={0.38} />
+        <mesh position={[3.5, 17, 0]}>
+          <boxGeometry args={[20, 0.7, PITCH.WIDTH + 24]} />
+          <meshStandardMaterial color="#0f1420" metalness={0.58} roughness={0.35} />
+        </mesh>
+        <mesh position={[-1.5, 15, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <boxGeometry args={[18, 4.5, 0.6]} />
+          <meshBasicMaterial color="#0b1328" />
+        </mesh>
+        <mesh position={[-1.85, 15, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[16.8, 3.6]} />
+          <meshBasicMaterial color="#d4a843" transparent opacity={0.28} />
         </mesh>
       </group>
 
+      {/* Enclosed Corner Stadium Bowl Blocks */}
+      {cornerStandPositions.map(([cx, cz, rotY], idx) => (
+        <mesh key={idx} position={[cx, 6.5, cz]} rotation={[0, rotY, 0]}>
+          <boxGeometry args={[18, 13, 18]} />
+          <meshStandardMaterial color="#141a28" roughness={0.88} />
+        </mesh>
+      ))}
+
       {/* Outer Stadium Concrete Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.08, 0]}>
-        <planeGeometry args={[290, 230]} />
+        <planeGeometry args={[320, 250]} />
         <meshStandardMaterial color="#0d121d" roughness={0.95} />
       </mesh>
 
-      {/* Floodlight Towers with Subtle Volumetric Light Shafts */}
+      {/* Floodlight Towers with Volumetric Light Shafts */}
       {floodlightPositions.map(([x, y, z], idx) => {
         const yaw = Math.atan2(-x, -z);
         return (
           <group key={idx} position={[x, y, z]}>
-            <mesh position={[0, 19.5, 0]}>
-              <cylinderGeometry args={[0.45, 0.92, 39, 12]} />
-              <meshStandardMaterial color="#334155" metalness={0.78} roughness={0.28} />
+            <mesh position={[0, 20, 0]}>
+              <cylinderGeometry args={[0.45, 0.95, 40, 12]} />
+              <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.25} />
             </mesh>
-            <group position={[0, 39, 0]} rotation={[0, yaw, 0]}>
+            <group position={[0, 40, 0]} rotation={[0, yaw, 0]}>
               <mesh>
-                <boxGeometry args={[6.0, 2.4, 0.75]} />
+                <boxGeometry args={[6.2, 2.5, 0.75]} />
                 <meshStandardMaterial color="#1e293b" metalness={0.65} />
               </mesh>
               <mesh position={[0, 0, 0.4]}>
-                <planeGeometry args={[5.4, 1.9]} />
+                <planeGeometry args={[5.5, 1.95]} />
                 <meshBasicMaterial color="#fff9e6" />
               </mesh>
-              {/* Soft Volumetric Light Cone */}
               <mesh position={[0, -14, 16]} rotation={[0.85, 0, 0]}>
-                <coneGeometry args={[16, 36, 16, 1, true]} />
-                <meshBasicMaterial color="#fff7d6" transparent opacity={0.032} side={THREE.DoubleSide} depthWrite={false} />
+                <coneGeometry args={[17, 38, 16, 1, true]} />
+                <meshBasicMaterial color="#fff7d6" transparent opacity={0.036} side={THREE.DoubleSide} depthWrite={false} />
               </mesh>
             </group>
-            <pointLight position={[0, 37, 0]} intensity={1.7} distance={160} decay={1.35} color="#fff7e2" />
+            <pointLight position={[0, 38, 0]} intensity={1.8} distance={165} decay={1.35} color="#fff7e2" />
           </group>
         );
       })}

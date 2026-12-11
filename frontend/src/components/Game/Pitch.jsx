@@ -9,44 +9,67 @@ function createTurfTextures() {
   colorCanvas.height = 512;
   const ctx = colorCanvas.getContext('2d');
 
-  // Alternating mowed stripes
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = 1024;
+  bumpCanvas.height = 512;
+  const bctx = bumpCanvas.getContext('2d');
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = 1024;
+  roughCanvas.height = 512;
+  const rctx = roughCanvas.getContext('2d');
+
+  // Alternating mowed stripes (rich emerald + natural turf sheen variance)
   const stripeCount = 18;
   const stripeW = colorCanvas.width / stripeCount;
   for (let i = 0; i < stripeCount; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#217331' : '#2a883c';
+    ctx.fillStyle = i % 2 === 0 ? '#1f6e2f' : '#2a873d';
     ctx.fillRect(i * stripeW, 0, stripeW, colorCanvas.height);
+
+    // Alternating blade lay changes specular roughness
+    rctx.fillStyle = i % 2 === 0 ? '#d2d2d2' : '#b4b4b4';
+    rctx.fillRect(i * stripeW, 0, stripeW, roughCanvas.height);
+  }
+
+  // Subtle horizontal cross-mow weave for authentic stadium pitch look
+  for (let y = 0; y < 512; y += 32) {
+    ctx.fillStyle = (y / 32) % 2 === 0 ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.022)';
+    ctx.fillRect(0, y, 1024, 32);
   }
 
   // Subtle radial mowed ring around center circle
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
   ctx.lineWidth = 14;
   ctx.beginPath();
   ctx.arc(512, 256, 75, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Grass blade grain
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = 1024;
-  bumpCanvas.height = 512;
-  const bctx = bumpCanvas.getContext('2d');
   bctx.fillStyle = '#808080';
   bctx.fillRect(0, 0, 1024, 512);
 
-  for (let i = 0; i < 28000; i++) {
+  for (let i = 0; i < 36000; i++) {
     const x = Math.random() * 1024;
     const y = Math.random() * 512;
     const bright = Math.random() > 0.5;
-    ctx.fillStyle = bright ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+    ctx.fillStyle = bright ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.048)';
     ctx.fillRect(x, y, 2, 2);
 
-    bctx.fillStyle = bright ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.28)';
+    bctx.fillStyle = bright ? 'rgba(255,255,255,0.34)' : 'rgba(0,0,0,0.34)';
     bctx.fillRect(x, y, 2, 2);
   }
 
   // Subtle penalty box wear near goalmouths
-  ctx.fillStyle = 'rgba(130, 120, 60, 0.09)';
-  ctx.fillRect(8, 190, 56, 132);
-  ctx.fillRect(960, 190, 56, 132);
+  const gradL = ctx.createRadialGradient(24, 256, 6, 24, 256, 56);
+  gradL.addColorStop(0, 'rgba(135, 118, 62, 0.16)');
+  gradL.addColorStop(1, 'rgba(135, 118, 62, 0)');
+  ctx.fillStyle = gradL;
+  ctx.fillRect(0, 180, 90, 152);
+
+  const gradR = ctx.createRadialGradient(1000, 256, 6, 1000, 256, 56);
+  gradR.addColorStop(0, 'rgba(135, 118, 62, 0.16)');
+  gradR.addColorStop(1, 'rgba(135, 118, 62, 0)');
+  ctx.fillStyle = gradR;
+  ctx.fillRect(934, 180, 90, 152);
 
   const colorMap = new THREE.CanvasTexture(colorCanvas);
   colorMap.anisotropy = 8;
@@ -55,7 +78,10 @@ function createTurfTextures() {
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.anisotropy = 8;
 
-  return { colorMap, bumpMap };
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.anisotropy = 8;
+
+  return { colorMap, bumpMap, roughnessMap };
 }
 
 function CircleLine({ radius, x = 0, z = 0, segments = 64, startAngle = 0, endAngle = Math.PI * 2 }) {
@@ -148,8 +174,8 @@ function AITacticalOverlay() {
   return (
     <group>
       <mesh ref={beamRef} visible={false}>
-        <boxGeometry args={[1, 0.02, 0.28]} />
-        <meshBasicMaterial color="#00e5ff" transparent opacity={0.7} />
+        <boxGeometry args={[1, 0.02, 0.24]} />
+        <meshBasicMaterial color="#00e5ff" transparent opacity={0.65} />
       </mesh>
       <mesh ref={targetRingRef} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
         <ringGeometry args={[0.75, 1.05, 24]} />
@@ -174,28 +200,29 @@ export default function Pitch() {
     CORNER_ARC_RADIUS,
   } = PITCH;
 
-  const { colorMap, bumpMap } = useMemo(() => createTurfTextures(), []);
+  const { colorMap, bumpMap, roughnessMap } = useMemo(() => createTurfTextures(), []);
   const lineThickness = 0.14;
   const halfPenW = PENALTY_AREA_WIDTH / 2;
   const halfGoalW = GOAL_AREA_WIDTH / 2;
 
   return (
     <group>
-      {/* Surrounding synthetic turf apron */}
+      {/* Surrounding synthetic turf apron & track */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[LENGTH + 28, WIDTH + 28]} />
-        <meshStandardMaterial color="#16461f" roughness={0.94} />
+        <meshStandardMaterial color="#153f1d" roughness={0.92} />
       </mesh>
 
-      {/* Realistic Textured Main Turf with Grass Bump Map */}
+      {/* Realistic Textured Main Turf with Grass Bump & Sheen Maps */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[LENGTH, WIDTH]} />
         <meshStandardMaterial
           map={colorMap}
           bumpMap={bumpMap}
-          bumpScale={0.045}
-          roughness={0.84}
-          metalness={0.02}
+          bumpScale={0.055}
+          roughnessMap={roughnessMap}
+          roughness={0.78}
+          metalness={0.03}
         />
       </mesh>
 
