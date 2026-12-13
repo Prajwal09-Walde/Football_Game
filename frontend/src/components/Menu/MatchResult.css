@@ -10,8 +10,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 20px 14px;
   font-family: var(--fc-font-ui);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* ── Backdrop ── */
@@ -351,5 +353,49 @@
   border-color: var(--fc-gold-dark);
   color: var(--fc-gold-light);
   background: rgba(212, 168, 67, 0.06);
+}
+
+/* ── Match Result Responsive ── */
+@media (max-width: 600px) {
+  .match-result {
+    justify-content: flex-start;
+    padding-top: 28px;
+  }
+  .match-result__title {
+    letter-spacing: 4px;
+    text-align: center;
+  }
+  .match-result__team-side {
+    min-width: 90px;
+  }
+  .match-result__team-name {
+    max-width: 110px;
+    letter-spacing: 1px;
+  }
+  .match-result__score-box {
+    width: 60px;
+    height: 70px;
+  }
+  .match-result__score-num {
+    font-size: 2.35rem;
+  }
+  .match-result__dash {
+    margin: 0 8px;
+    padding-top: 18px;
+  }
+  .match-result__mvp {
+    padding: 12px 16px;
+    width: 100%;
+    margin-bottom: 18px;
+  }
+  .match-result__buttons {
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+  }
+  .match-result__btn {
+    width: 100%;
+    padding: 12px 18px;
+  }
 }
 

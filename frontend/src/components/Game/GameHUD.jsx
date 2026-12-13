@@ -65,9 +65,16 @@ export default function GameHUD() {
   const [lastTranscript, setLastTranscript] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const [commandInput, setCommandInput] = useState('');
-  const [showVoicePad, setShowVoicePad] = useState(true);
+  const [showVoicePad, setShowVoicePad] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth > 768));
+  const [touchControlsOn, setTouchControlsOn] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth <= 900;
+  });
+  const [touchKnob, setTouchKnob] = useState({ x: 0, y: 0 });
+  const [touchSprintActive, setTouchSprintActive] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const minimapCanvasRef = useRef(null);
+  const stickRef = useRef(null);
 
   useEffect(() => {
     let rafId;
@@ -187,9 +194,58 @@ export default function GameHUD() {
     e.currentTarget.querySelector('input')?.blur();
   };
 
+  const switchTouchPlayer = () => {
+    const ball = gameState.ball;
+    const current = gameState.controlledPlayerIndex;
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    for (let i = 1; i < 11; i++) {
+      if (i === current || !gameState.players[i]) continue;
+      const d = Math.hypot(gameState.players[i].x - ball.x, gameState.players[i].z - ball.z);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx !== -1) gameState.controlledPlayerIndex = bestIdx;
+  };
+
+  const updateStickFromPointer = (clientX, clientY) => {
+    const el = stickRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    setTouchKnob({ x: dx, y: dy });
+    const nx = dx / maxR;
+    const ny = dy / maxR;
+    const forwardSign = gameState.attackingRight ? 1 : -1;
+    // Dragging right/left on thumbstick always moves screen-right/screen-left even after half-time side swap
+    gameState.input.up = nx * forwardSign > 0.25;
+    gameState.input.down = nx * forwardSign < -0.25;
+    gameState.input.left = ny < -0.25;
+    gameState.input.right = ny > 0.25;
+  };
+
+  const resetStick = () => {
+    setTouchKnob({ x: 0, y: 0 });
+    gameState.input.up = false;
+    gameState.input.down = false;
+    gameState.input.left = false;
+    gameState.input.right = false;
+  };
+
   return (
-    <div className="fc-hud">
-      {/* ── Top-Left: Control Switcher & Difficulty Pills ── */}
+    <div className={`fc-hud ${touchControlsOn ? 'fc-hud--touch' : ''}`}>
+      {/* ── Top-Left: Control Switcher, Difficulty, Touch Pad & Pause Pills ── */}
       <div className="fc-hud__top-left">
         <div className="fc-hud__chip-row">
           <button
@@ -207,6 +263,27 @@ export default function GameHUD() {
             className="fc-hud__pill fc-hud__pill--gold"
           >
             <span>⚔ {diffObj.label}</span>
+          </button>
+
+          <button
+            onClick={() => setTouchControlsOn((v) => !v)}
+            title="Toggle On-Screen Touch Controls"
+            className={`fc-hud__pill ${touchControlsOn ? 'fc-hud__pill--gold' : ''}`}
+          >
+            <span>📱 {touchControlsOn ? 'TOUCH ON' : 'TOUCH'}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              const nextPaused = !gameState.isPaused;
+              gameState.isPaused = nextPaused;
+              useGameStore.getState().updateMatchUI({ isPaused: nextPaused });
+              setPaused(nextPaused);
+            }}
+            title="Pause Match (Esc)"
+            className="fc-hud__pill"
+          >
+            <span>{paused ? '▶' : '⏸'}</span>
           </button>
 
           {gamepadOn && (
@@ -806,6 +883,87 @@ export default function GameHUD() {
             </button>
           </div>
         </div>
+      )}
+
+      {/* ── Virtual Touch Controls for Mobile & Tablet ── */}
+      {touchControlsOn && !paused && !goalTeam && (
+        <>
+          <div
+            ref={stickRef}
+            className="fc-touch-stick"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              updateStickFromPointer(e.clientX, e.clientY);
+            }}
+            onPointerMove={(e) => {
+              if (e.buttons > 0 || e.pressure > 0) {
+                updateStickFromPointer(e.clientX, e.clientY);
+              }
+            }}
+            onPointerUp={resetStick}
+            onPointerCancel={resetStick}
+          >
+            <div
+              className="fc-touch-knob"
+              style={{ transform: `translate(${touchKnob.x}px, ${touchKnob.y}px)` }}
+            />
+          </div>
+
+          <div className="fc-touch-actions">
+            <button
+              type="button"
+              className="fc-touch-btn fc-touch-btn--pass"
+              onPointerDown={() => { gameState.input.pass = true; }}
+            >
+              PASS
+            </button>
+            <button
+              type="button"
+              className="fc-touch-btn"
+              onPointerDown={() => { gameState.input.throughBall = true; }}
+            >
+              THRU
+            </button>
+            <button
+              type="button"
+              className="fc-touch-btn fc-touch-btn--shoot"
+              onPointerDown={() => {
+                gameState.input.shoot = true;
+                if (gameState.playerWithBall === null || gameState.players[gameState.playerWithBall]?.team !== 'home') {
+                  gameState.input.tackle = true;
+                }
+              }}
+            >
+              SHOOT
+            </button>
+            <button
+              type="button"
+              className="fc-touch-btn"
+              onPointerDown={switchTouchPlayer}
+            >
+              SWITCH
+            </button>
+            <button
+              type="button"
+              className={`fc-touch-btn ${touchSprintActive ? 'fc-touch-btn--active' : ''}`}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                gameState.input.sprint = true;
+                setTouchSprintActive(true);
+              }}
+              onPointerUp={() => {
+                gameState.input.sprint = false;
+                setTouchSprintActive(false);
+              }}
+              onPointerCancel={() => {
+                gameState.input.sprint = false;
+                setTouchSprintActive(false);
+              }}
+            >
+              SPRINT
+            </button>
+          </div>
+        </>
       )}
 
       <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />

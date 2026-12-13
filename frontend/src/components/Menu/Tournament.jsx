@@ -245,7 +245,7 @@ export default function Tournament() {
 
           {/* Cup Bracket */}
           {activeTourney.mode === 'cup' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+            <div className="fc-cup-grid">
               {[1, 2, 3].map((rnd) => {
                 const title = rnd === 1 ? 'QUARTER-FINALS' : rnd === 2 ? 'SEMI-FINALS' : 'FINAL';
                 const list = (activeTourney.fixtures || []).filter((f) => f.round_number === rnd);
@@ -282,7 +282,8 @@ export default function Tournament() {
           {activeTourney.mode === 'league' && (
             <div className="fc-card" style={{ padding: 16 }}>
               <div style={{ color: '#d4a843', fontWeight: 700, letterSpacing: 2, marginBottom: 10 }}>LEAGUE STANDINGS</div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+              <div className="fc-table-wrap">
+              <table style={{ width: '100%', minWidth: 460, borderCollapse: 'collapse', fontSize: '0.88rem' }}>
                 <thead>
                   <tr style={{ color: '#94a3b8', borderBottom: '1px solid rgba(255,255,255,0.1)', textAlign: 'center' }}>
                     <th style={{ textAlign: 'left', padding: 6 }}>CLUB</th>
@@ -311,6 +312,7 @@ export default function Tournament() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>

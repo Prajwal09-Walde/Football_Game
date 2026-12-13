@@ -70,14 +70,7 @@ export default function MatchHistory() {
               return (
                 <div
                   key={m.id}
-                  className="fc-card"
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr auto 1fr auto',
-                    alignItems: 'center',
-                    gap: 16,
-                    padding: '14px 20px',
-                  }}
+                  className="fc-card fc-history-row"
                 >
                   <div style={{ textAlign: 'right', fontWeight: 700, fontSize: '1.1rem' }}>
                     {m.home_team_name}

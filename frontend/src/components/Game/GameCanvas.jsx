@@ -17,7 +17,7 @@ export default function GameCanvas() {
   useControls();
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
+    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       <Canvas
         shadows
         dpr={[1, 1.5]}

@@ -609,3 +609,261 @@
 .fc-hud__action-btn--primary:hover {
   background: linear-gradient(135deg, #fde047, #fbbf24);
 }
+
+/* ── Mobile & Tablet Virtual Touch Controls ── */
+.fc-touch-stick {
+  position: fixed;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: max(18px, env(safe-area-inset-left));
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.55) 0%, rgba(8, 12, 24, 0.78) 100%);
+  border: 2px solid rgba(255, 215, 0, 0.35);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(0, 229, 255, 0.12);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 25;
+}
+
+.fc-touch-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.85), rgba(212, 168, 67, 0.65));
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transition: transform 0.04s linear;
+}
+
+.fc-touch-actions {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 8px;
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 25;
+}
+
+.fc-touch-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(8, 12, 24, 0.78);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-family: var(--fc-font-ui, 'Chakra Petch', sans-serif);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.fc-touch-btn:active,
+.fc-touch-btn--active {
+  transform: scale(0.92);
+  border-color: #ffd700;
+  background: rgba(255, 215, 0, 0.25);
+}
+
+.fc-touch-btn--shoot {
+  border-color: rgba(255, 45, 85, 0.7);
+  background: rgba(255, 45, 85, 0.26);
+  color: #fda4af;
+}
+
+.fc-touch-btn--pass {
+  border-color: rgba(0, 229, 255, 0.7);
+  background: rgba(0, 229, 255, 0.22);
+  color: #67e8f9;
+}
+
+/* Shift active player card & radar up when touch pad is active so controls stay clear */
+.fc-hud--touch .fc-hud__bottom-left {
+  bottom: 158px;
+}
+
+.fc-hud--touch .fc-hud__controls-bar {
+  display: none;
+}
+
+/* ── Tablet & Compact Laptop Breakpoints (<= 1120px) ── */
+@media (max-width: 1120px) {
+  .fc-hud__top-left {
+    top: 12px;
+    left: 12px;
+  }
+  .fc-hud__voice-dock {
+    top: 12px;
+    right: 12px;
+    width: 232px;
+  }
+  .fc-hud__controls-bar {
+    display: none;
+  }
+  .fc-hud__radar-canvas {
+    width: 145px;
+    height: auto;
+  }
+}
+
+/* ── Mobile & Portrait Breakpoints (<= 768px) ── */
+@media (max-width: 768px) {
+  .fc-hud__scorebug-wrap {
+    top: max(8px, env(safe-area-inset-top));
+    gap: 3px;
+    max-width: 96vw;
+  }
+  .fc-hud__bug-brand {
+    display: none;
+  }
+  .fc-hud__bug-team {
+    min-width: 68px;
+    padding: 4px 8px;
+    gap: 5px;
+  }
+  .fc-hud__bug-abbr {
+    font-size: 1.15rem;
+  }
+  .fc-hud__bug-scorebox {
+    font-size: 1.48rem;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .fc-hud__bug-clock {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .fc-hud__bug-time {
+    font-size: 1.15rem;
+  }
+  .fc-hud__ticker {
+    font-size: 0.6rem;
+    padding: 2px 8px;
+    gap: 6px;
+  }
+
+  .fc-hud__top-left {
+    top: 66px;
+    left: 8px;
+    max-width: 50vw;
+  }
+  .fc-hud__pill {
+    padding: 4px 8px;
+    font-size: 0.66rem;
+    gap: 5px;
+  }
+  .fc-hud__pill-badge {
+    display: none;
+  }
+
+  .fc-hud__voice-dock {
+    top: 66px;
+    right: 8px;
+    width: min(210px, 46vw);
+  }
+  .fc-hud__voice-card {
+    padding: 6px 8px;
+  }
+  .fc-hud__voice-btn {
+    padding: 4px 7px;
+    font-size: 0.64rem;
+    gap: 5px;
+  }
+
+  .fc-hud__bottom-left {
+    bottom: 12px;
+    left: 10px;
+  }
+  .fc-hud--touch .fc-hud__bottom-left {
+    bottom: 152px;
+  }
+  .fc-hud__player-card {
+    min-width: 148px;
+    padding: 6px 10px;
+  }
+  .fc-hud__player-name {
+    font-size: 1.12rem;
+  }
+
+  .fc-hud__radar-frame {
+    top: 112px;
+    bottom: auto;
+    right: 8px;
+    padding: 4px;
+    border-radius: 8px;
+  }
+  .fc-hud__radar-header {
+    display: none;
+  }
+  .fc-hud__radar-canvas {
+    width: 106px;
+    height: auto;
+  }
+
+  .fc-hud__goal-banner {
+    top: 22%;
+    padding: 14px 24px;
+    width: min(350px, 90vw);
+  }
+  .fc-hud__goal-title {
+    font-size: 3rem;
+  }
+  .fc-hud__var-card,
+  .fc-hud__setpiece-card {
+    min-width: 0 !important;
+    width: min(360px, 92vw);
+    padding: 12px 14px;
+  }
+  .fc-hud__replay-badge {
+    top: 68px;
+    width: min(360px, 94vw);
+    padding: 6px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .fc-hud__radar-frame {
+    display: none;
+  }
+  .fc-touch-stick {
+    width: 106px;
+    height: 106px;
+    left: 10px;
+    bottom: 14px;
+  }
+  .fc-touch-knob {
+    width: 42px;
+    height: 42px;
+  }
+  .fc-touch-actions {
+    right: 10px;
+    bottom: 14px;
+    grid-template-columns: repeat(3, 46px);
+    gap: 6px;
+  }
+  .fc-touch-btn {
+    width: 46px;
+    height: 46px;
+    font-size: 0.6rem;
+  }
+}
+

@@ -94,6 +94,20 @@
   .fc-diff-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+  .fc-diff-bars {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .fc-settings-modal {
+    padding: 18px 16px;
+  }
+  .fc-settings-title {
+    font-size: 1.5rem;
+  }
+  .fc-voice-toggle-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
 }
 
 .fc-diff-card {

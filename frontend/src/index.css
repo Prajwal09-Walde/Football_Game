@@ -42,6 +42,7 @@ html, body, #root {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--fc-bg-dark);
   color: var(--fc-text);
   font-family: var(--fc-font-body);
@@ -53,6 +54,7 @@ html, body, #root {
 .app {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   position: relative;
 }
 
